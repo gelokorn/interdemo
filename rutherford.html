@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Опыт Резерфорда: рассеяние альфа-частиц</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #2c3e50;
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      padding: 30px;
+    }
+    h1 {
+      text-align: center;
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+    .logo {
+      width: 30px;
+      height: 35px;
+      object-fit: cover;
+      vertical-align: middle;
+      transition: transform 0.2s ease-in-out;
+      display: inline-block;
+    }
+    .logo:hover {
+      transform: scale(2);
+    }
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 20px;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    .buttons-group {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+    .sliders-group {
+      display: flex;
+      flex-direction: row;
+      gap: 15px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #667eea;
+      color: white;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #764ba2;
+      transform: scale(1.05);
+    }
+    button.stop {
+      background: #e74c3c;
+    }
+    .slider-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .slider-group span {
+      font-weight: bold;
+      color: #667eea;
+      min-width: 40px;
+      text-align: right;
+    }
+    input[type="range"] {
+      width: 150px;
+    }
+    #canvas {
+      display: block;
+      margin: 20px auto;
+      border: 2px solid #667eea;
+      border-radius: 8px;
+      background: #1a1a2e;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .explanation {
+      background: #f8f9fa;
+      border-left: 4px solid #667eea;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 4px;
+      line-height: 1.6;
+    }
+    .explanation h3 {
+      color: #667eea;
+      margin-top: 0;
+    }
+    .stats {
+      background: #e8f4f8;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 15px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    .stat-item {
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1><img src="res.png" alt="Резерфорд" class="logo"> Опыт Резерфорда (1909)</h1>
+    <p class="subtitle">Интерактивная демонстрация рассеяния альфа-частиц на золотой фольге</p>
+
+    <div class="controls">
+      <div class="buttons-group">
+        <button id="startBtn">▶️ Запустить</button>
+        <button id="pauseBtn" class="stop">⏸️ Пауза</button>
+        <button id="resetBtn">🔄 Сброс</button>
+      </div>
+      <div class="sliders-group">
+        <div class="slider-group">
+          <label for="speedSlider">Скорость:</label>
+          <input type="range" id="speedSlider" min="0.5" max="3" step="0.5" value="1">
+          <span id="speedValue">1</span>
+        </div>
+        <div class="slider-group">
+          <label for="particleSlider">Частиц/секунду:</label>
+          <input type="range" id="particleSlider" min="1" max="10" step="1" value="3">
+          <span id="particleValue">3</span>
+        </div>
+        <div class="slider-group">
+          <label for="trailSlider">Длина следа:</label>
+          <input type="range" id="trailSlider" min="0" max="200" step="20" value="100">
+          <span id="trailValue">100</span>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="canvas" width="900" height="500"></canvas>
+
+    <div class="stats">
+      <div class="stat-item">📊 Текущих частиц в поле: <strong id="particleCount">0</strong></div>
+      <div class="stat-item">💥 Углов рассеяния &gt; 90°: <strong id="backscatterCount">0</strong></div>
+      <div class="stat-item">🔄 Отклонено на 180°: <strong id="backscatter180Count">0</strong></div>
+      <div class="stat-item">🎯 Всего запущено: <strong id="totalLaunched">0</strong></div>
+    </div>
+
+    <div class="explanation">
+      <h3>📖 Что происходит в опыте?</h3>
+      <p>
+        <strong>В этой симуляции:</strong>
+      </p>
+      <ul>
+        <li>🔴 <strong>Красные точки</strong> — альфа-частицы (α-частицы), заряд +2e, движутся слева направо.</li>
+        <li>🟡 <strong>Жёлтые круги</strong> — ядра атомов золота (Au), заряд +79e, неподвижны в фольге.</li>
+        <li>⚡ <strong>Голубые линии</strong> — пути альфа-частиц, показывают кулоновское отталкивание.</li>
+        <li>🎯 <strong>Рассеяние</strong> — альфа-частицы отклоняются из-за электростатического отталкивания атомов.</li>
+      </ul>
+      <p>
+        <strong>Цель опыта</strong>
+        Резерфорд хотел по угловому распределению рассеянных альфа-частиц ответить на вопрос, как распределены масса и заряд атома. До опытов Резерфорда преобладала модель Томсона, в которой атом представлялся в виде равномерно заряженной положительной сферы с вкраплёнными в неё электронами. Согласно этой модели, альфа-частицы должны были проходить через атом без значительного отклонения.
+      </p>
+      <p>
+        <strong>Методика</strong>
+        Экспериментальная установка состояла из контейнера с радием, испускающим альфа-частицы, на пути частиц ставилась тонкая металлическая фольга, а за фольгой устанавливался экран, покрытый сульфидом цинка, на котором при попадании альфа-частиц возникало свечение (сцинтилляция). Микроскоп, перемещаемый по кругу вокруг мишени, позволял наблюдать и подсчитывать количество альфа-частиц, рассеянных на различные углы.
+      </p>
+      <p>
+        <strong>Результаты</strong>
+        В большинстве случаев альфа-частицы проходили через фольгу без отклонений или с малыми отклонениями, что соответствовало ожиданиям. Однако некоторые частицы отклонялись на большие углы, а некоторые — почти на 180°, что было неожиданно и противоречило модели Томсона.
+        Также опыт показал, что электроны, входящие в состав атома, не могли существенным образом изменить направление движения альфа-частиц — поскольку масса электрона примерно в 8 000 раз меньше массы альфа-частицы.
+      </p>
+      <p>
+        <strong>Выводы</strong>
+        • Столь сильное отклонение альфа-частиц возможно только если внутри атома имеется чрезвычайно сильное электрическое поле. Было рассчитано, что такое поле могло быть создано зарядом, сконцентрированным в очень малом объёме (по сравнению с объёмом атома).
+        • Отклонения альфа-частиц вызвано взаимодействием с положительным зарядом большой массы. Электроны, обладая существенно меньшей массой, не в состоянии вызвать столь большие изменения направления движения.
+        • Направление полёта альфа-частиц зависит от того, на каком расстоянии от ядра они пролетают — оно сильно меняется только в том случае, если частица проходит очень близко к ядру.
+        • Опыт Резерфорда позволяет оценить и заряд ядра — он оказался разным для разных материалов, и если принять за единицу заряд электрона, то заряд ядра оказался равным порядковому номеру элемента в таблице Менделеева.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // UI элементы
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const particleSlider = document.getElementById('particleSlider');
+    const trailSlider = document.getElementById('trailSlider');
+    const speedValue = document.getElementById('speedValue');
+    const particleValue = document.getElementById('particleValue');
+    const trailValue = document.getElementById('trailValue');
+    const particleCountEl = document.getElementById('particleCount');
+    const backscatterEl = document.getElementById('backscatterCount');
+    const backscatter180El = document.getElementById('backscatter180Count');
+    const totalLaunchedEl = document.getElementById('totalLaunched');
+
+    // Параметры
+    let particles = [];
+    let nuclei = [];
+    let isRunning = false;
+    let totalLaunched = 0;
+    let backscatterCount = 0;
+    let backscatter180Count = 0;
+    let speed = 1;
+    let particlesPerSecond = 3;
+    let lastSpawnTime = 0;
+    let trailLength = 100;
+
+    // Инициализация ядер в фольге
+    function initNuclei() {
+      nuclei = [];
+      const gridX = 6, gridY = 5;
+      const spacingX = W / (gridX + 1);
+      const spacingY = H / (gridY + 1);
+      for (let j = 0; j < gridY; j++) {
+        const offsetX = (j % 2) * (spacingX / 2);
+        for (let i = 0; i < gridX; i++) {
+          nuclei.push({
+            x: offsetX + spacingX * (i + 1),
+            y: spacingY * (j + 1),
+            radius: 3,
+            charge: 79
+          });
+        }
+      }
+    }
+
+    // Создание альфа-частицы
+    function createAlphaParticle() {
+      const y = Math.random() * (H - 40) + 20;
+      const angle = (Math.random() - 0.5) * (6 * Math.PI / 180); // случайный угол от -7.5 до +7.5 градусов
+      const speed_magnitude = 3.5 * speed;
+      const vx = speed_magnitude * Math.cos(angle);
+      const vy = speed_magnitude * Math.sin(angle);
+      return {
+        x: 10,
+        y: y,
+        vx: vx,
+        vy: vy,
+        radius: 4,
+        charge: 2,
+        trail: [],
+        angle: null,
+        finished: false,
+        hasCollided: false
+      };
+    }
+
+    // Расчёт кулоновской силы
+    function calculateForce(particle) {
+      let fx = 0, fy = 0;
+      for (let nucleus of nuclei) {
+        const dx = particle.x - nucleus.x; // направление ОТ ядра
+        const dy = particle.y - nucleus.y;
+        const dist2 = dx * dx + dy * dy;
+        const dist = Math.sqrt(dist2);
+        
+        if (dist <= 10 && dist > 0) {
+          const k = 400; // константа
+          const force = (k * particle.charge * nucleus.charge) / dist2;
+          const unitX = dx / dist;
+          const unitY = dy / dist;
+          fx += force * unitX; // отталкивание в направлении ОТ ядра
+          fy += force * unitY;
+        }
+      }
+      return { fx, fy };
+    }
+
+    function updateParticles() {
+      // Добавляем новые частицы
+      const now = Date.now();
+      if (isRunning && now - lastSpawnTime >= 1000 / particlesPerSecond) {
+        particles.push(createAlphaParticle());
+        totalLaunched++;
+        lastSpawnTime = now;
+      }
+
+      // Обновляем частицы
+      for (let p of particles) {
+        if (p.finished) continue;
+
+        const force = calculateForce(p);
+
+        // Проверка на попадание в центр атома
+        for (let nucleus of nuclei) {
+          const dx = nucleus.x - p.x;
+          const dy = nucleus.y - p.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < nucleus.radius) {
+            // Поворот на 180 градусов
+            p.vx = -p.vx;
+            p.vy = -p.vy;
+            if (!p.hasCollided) {
+              p.hasCollided = true; // отмечаем первое столкновение
+            }
+            break; // чтобы не проверять другие
+          }
+        }
+
+        p.vx += force.fx * 0.001 * speed;
+        p.vy += force.fy * 0.001 * speed;
+
+        const oldX = p.x, oldY = p.y;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Храним траекторию
+        p.trail.push({ x: oldX, y: oldY });
+        if (p.trail.length > trailLength) p.trail.shift();
+
+        // Удаляем, если вышла за границы
+        if (p.x > W + 50 || p.x < -50 || p.y < -50 || p.y > H + 50) {
+          if (!p.finished) {
+            const initialAngle = 0;
+            const finalAngle = Math.atan2(p.vy, p.vx);
+            p.angle = (initialAngle - finalAngle) * (180 / Math.PI);
+            if (Math.abs(p.angle) > 90) backscatterCount++;
+            if (p.hasCollided && Math.abs(p.angle - 180) < 1) backscatter180Count++; // ±1 градус
+          }
+          p.finished = true;
+          p.trail = []; // очищаем след при выходе за границы
+        }
+      }
+
+      // Удаляем finished частицы без следов
+      particles = particles.filter(p => !p.finished);
+    }
+
+    function draw() {
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(0, 0, W, H);
+
+      // Сетка
+      ctx.strokeStyle = 'rgba(100, 100, 150, 0.1)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= W; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, H);
+        ctx.stroke();
+      }
+
+      // Фольга (область ядер)
+      ctx.fillStyle = 'rgba(200, 200, 100, 0.05)';
+      ctx.fillRect(0, 0, W, H);
+
+      // Ядра золота
+      for (let nucleus of nuclei) {
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.arc(nucleus.x, nucleus.y, nucleus.radius, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = '#FFA500';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Альфа-частицы и их траектории
+      for (let p of particles) {
+        // Траектория
+        if (p.trail.length > 1) {
+          ctx.strokeStyle = 'rgba(100, 150, 255, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(p.trail[0].x, p.trail[0].y);
+          for (let i = 1; i < p.trail.length; i++) {
+            ctx.lineTo(p.trail[i].x, p.trail[i].y);
+          }
+          ctx.stroke();
+        }
+
+        // Частица
+        ctx.fillStyle = '#FF4444';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = '#FF0000';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Слева: инфо
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('α-частицы →', 20, 30);
+
+      // Справа: инфо
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '12px Arial';
+      ctx.fillText(`Активные: ${particles.length}`, W - 170, 30);
+
+      particleCountEl.textContent = particles.length;
+      backscatterEl.textContent = backscatterCount;
+      backscatter180El.textContent = backscatter180Count;
+      totalLaunchedEl.textContent = totalLaunched;
+    }
+
+    function animate() {
+      updateParticles();
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    // Управление
+    startBtn.onclick = () => {
+      isRunning = true;
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+    };
+
+    pauseBtn.onclick = () => {
+      isRunning = false;
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+    };
+
+    resetBtn.onclick = () => {
+      particles = [];
+      nuclei = [];
+      isRunning = false;
+      totalLaunched = 0;
+      backscatterCount = 0;
+      backscatter180Count = 0;
+      lastSpawnTime = 0;
+      initNuclei();
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+    };
+
+    speedSlider.oninput = () => {
+      speed = parseFloat(speedSlider.value);
+      speedValue.textContent = speedSlider.value;
+    };
+
+    particleSlider.oninput = () => {
+      particlesPerSecond = parseInt(particleSlider.value);
+      particleValue.textContent = particleSlider.value;
+    };
+
+    trailSlider.oninput = () => {
+      trailLength = parseInt(trailSlider.value);
+      trailValue.textContent = trailSlider.value;
+    };
+
+    // Инициализация
+    initNuclei();
+    pauseBtn.disabled = true;
+    animate();
+  </script>
+  <div style="text-align: center; margin-top: 20px;">
+    <a href="https://petrovka.site" target="_blank">Перейти на petrovka.site</a>
+  </div>
+</body>
+</html>
